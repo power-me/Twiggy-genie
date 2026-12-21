@@ -74,6 +74,8 @@ export default function GenieChatPage() {
       router.replace("/auth?mode=login");
       return;
     }
+    const qp = new URLSearchParams(window.location.search).get("prompt");
+    if (qp) setInput(qp);
     void loadCart();
   }, [router, loadCart]);
 

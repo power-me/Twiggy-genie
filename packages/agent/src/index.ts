@@ -388,7 +388,7 @@ export async function runGenieAgent(input: AgentRunInput): Promise<AgentRunResul
   }
 
   // Deterministic tool-backed fallback (works offline / without LLM API key)
-  return runDeterministicFallback(input, tracedExecute, startedAt);
+  return runDeterministicFallback(input, tracedExecute, toolCalls, startedAt);
 }
 
 async function runDeterministicFallback(
@@ -398,11 +398,11 @@ async function runDeterministicFallback(
     inputSummary: Record<string, unknown>,
     fn: () => Promise<T>
   ) => Promise<T>,
+  toolCalls: AgentToolTraceEvent[],
   startedAt: number
 ): Promise<AgentRunResult> {
   const { user, message, onEvent } = input;
   const lower = message.trim().toLowerCase();
-  const toolCalls: AgentToolTraceEvent[] = [];
 
   // Track order intent
   const trackMatch = lower.match(/(?:track|status)\s+(?:order\s+)?([a-z0-9_-]{6,})/i);
