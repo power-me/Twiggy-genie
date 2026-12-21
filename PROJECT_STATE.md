@@ -41,9 +41,14 @@ See `.env.example`: `DATABASE_URL`, `JWT_SECRET`, `CONFIRMATION_TTL_SECONDS`, `O
 - `EVAL_LIMIT=40 npx tsx scripts/evaluations/run-eval.ts`: **40/40 intents evaluated** (deterministic planner mode, `$0.00` LLM cost): **29 passed, 11 blocked unsafe, 0 partial, 0 failed**, **0 allergen/diet/budget/unauthorized-order violations**, avg **0.85 tool calls**, avg **473 ms latency**.
 - Fixed `RATE_LIMIT_MAX` configurability (default `300/min`) in `apps/api/src/app.ts` and added HTTP status guards + CSV export in `scripts/evaluations/run-eval.ts`.
 
+## Production Deployment Status
+- **Database:** Supabase PostgreSQL `twiggy-genie` (`jqkarhtsgbfkwpxzmbkk`, `ap-south-1`, `ACTIVE_HEALTHY`, **120 restaurants**, **3,000 dishes**, **RLS enabled on 10/10 tables**, 0 advisories).
+- **Backend API & MCP:** `https://twiggy-genie-dx5x.onrender.com` (Render Free Docker) — `/health` HTTP 200, **18/18 live tests PASS** after Prisma timeout fix (`89068e0`).
+- **Frontend:** `https://twiggy-genie-6h8hkvrky-home-da35.vercel.app` (Vercel) — ⚠️ currently gated by Vercel SSO (`HTTP 302 -> vercel.com/sso-api`); turn off Deployment Protection or use the public production domain for incognito access.
+
 ## GitHub Status
 - Repository: `https://github.com/power-me/Twiggy-genie.git`
-- Branch: `main` (commit history preserved).
+- Branch: `main` (commit history preserved, tagged `v1.0.0`).
 
 ## Known Issues / Limitations
 - No local PostgreSQL/Docker in the Part 1 build environment.

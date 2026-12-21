@@ -42,8 +42,18 @@ Ran against live Fastify API + Supabase Postgres in **deterministic tool-backed 
 - **Estimated AI/API cost:** `$0.00` (deterministic planner mode)
 - **Bug caught & fixed during eval:** API rate limiter (`180/min`) tripped midway through 40 intents × 4 requests; made `RATE_LIMIT_MAX` configurable (default `300/min`) in `apps/api/src/app.ts` and added explicit HTTP status checks + CSV export to `scripts/evaluations/run-eval.ts`.
 
+## Live Production Verification (`https://twiggy-genie-dx5x.onrender.com`)
+- `GET /health`: **HTTP 200** — `{"status":"ok","service":"twiggy-genie-api","database":"connected","mcpEndpoint":"/mcp","mcpTools":[8]}`
+- **Live Test Suites against Render HTTPS + Supabase (`ap-south-1`, RLS enabled on 10/10 tables):**
+  - `tests/unit/guardrails.test.ts`: **7/7 PASS**
+  - `tests/unit/dataset-integrity.test.ts`: **4/4 PASS**
+  - `tests/mcp/mcp-contract.test.ts`: **3/3 PASS** (exact 8 tools, 401 unauth, Bearer `tools/list`)
+  - `tests/integration/api.test.ts`: **3/3 PASS** (all 4 eval diets, `R001`/`D0001`, closed `R013` rejected)
+  - `tests/security/confirmation-security.test.ts`: **1/1 PASS** (25.3s) — initially `[500, 500]` due to Prisma's default 5s interactive transaction timeout over cross-region Render ↔ Supabase; fixed in `89068e0` (`timeout: 20000`) and verified `[201, 409]`.
+- **Total:** **18/18 tests PASS (5/5 files)** on live production.
+- **Vercel Incognito Check:** `https://twiggy-genie-6h8hkvrky-home-da35.vercel.app` returned `HTTP/2 302` redirecting to `vercel.com/sso-api` (Vercel Deployment Protection / preview SSO enabled). Disable Deployment Protection or use the public Production domain for incognito access.
+
 ## Remaining (Needs External Hosting / LLM Key)
-- Real LLM-driven evaluation run once `GEMINI_API_KEY` is added to `.env`.
-- Playwright E2E against deployed Vercel/Render HTTPS URLs + Incognito browser check.
-- MCP Inspector GUI verification against public HTTPS `/mcp` endpoint.
-- Enable RLS on the 10 Supabase `public` tables (remediation SQL previously provided).
+- Disable Vercel Deployment Protection (or share Production alias) and verify incognito browser flow.
+- Optional: add `GEMINI_API_KEY` on local `.env` & Render for real LLM-backed ordering and run a second eval pass.
+- Optional: verify interactive GUI session in `npx @modelcontextprotocol/inspector` against `https://twiggy-genie-dx5x.onrender.com/mcp`.
