@@ -28,13 +28,21 @@
 See `.env.example`: `DATABASE_URL`, `JWT_SECRET`, `CONFIRMATION_TTL_SECONDS`, `ORDER_BUDGET_HIGH_THRESHOLD`, `API_PORT`, `CORS_ORIGIN`, `MCP_PORT`, `NEXT_PUBLIC_API_URL`, `LLM_PROVIDER`, `LLM_MODEL`, and provider key (`GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`).
 
 ## Database & Dataset Status
-- Schema authored: `packages/database/prisma/schema.prisma`.
-- Migration / seed not yet executed (PostgreSQL binary not installed in this environment).
-- Importer implemented: idempotent upsert preserving `R001`–`R120` and `D0001`–`D3000`.
+- **Managed PostgreSQL created:** Supabase project `twiggy-genie` (`jqkarhtsgbfkwpxzmbkk`, region `ap-south-1`, `https://jqkarhtsgbfkwpxzmbkk.supabase.co`, status `ACTIVE_HEALTHY`).
+- **Schema migration applied:** All 10 tables created in `public` (`User`, `Restaurant`, `Dish`, `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderStatusHistory`, `OrderConfirmation`, `PreferenceMemory`) with indexes and FKs via `supabase_mcp:apply_migration`.
+- **Security advisory:** RLS is currently disabled on those 10 tables in Supabase `public`. Enable RLS to lock down Supabase Data API access (Prisma connects as `postgres` role and bypasses RLS).
+- **Seed status:** Ready to run `npm run db:import` once `DATABASE_URL` is configured in `.env`. (Dataset integrity verified locally: 120 restaurants, 3,000 dishes, 40 intents, 9 closed, 8 prompt-injection descriptions.)
+
+## Part 2 Build & Test Verification
+- `npm install`: OK (316 packages).
+- `npm run build`: PASS across all 8 workspaces (`@twiggy/shared`, `@twiggy/validation`, `@twiggy/database`, `@twiggy/commerce`, `@twiggy/agent`, `@twiggy/mcp-server`, `@twiggy/api`, `@twiggy/web`). Next.js generated 8/8 static pages.
+- Fixed in `94d190d`: TS types in `importer.ts`, `OrderStatus` import in `orders.ts`, error narrowing in `app.ts`, build order (`@twiggy/mcp-server` before `@twiggy/api`), and `isExplicitOrderConfirmation("Yes, confirm order")` regex.
+- `npm run test:unit`: **11/11 PASS** (`guardrails.test.ts`: 7/7, `dataset-integrity.test.ts`: 4/4).
+- `npm run test:mcp`: **1/1 contract test PASS**, 2 live tests skipped (waiting for `DATABASE_URL` + running API server).
 
 ## GitHub Status
-- Local git repo initialized on branch `main` with incremental milestone commits.
-- Remote NOT pushed yet because `gh auth status` reported no logged-in GitHub account.
+- Repository: `https://github.com/power-me/Twiggy-genie.git`
+- Branch: `main` (commit history preserved).
 
 ## Known Issues / Limitations
 - No local PostgreSQL/Docker in the Part 1 build environment.
