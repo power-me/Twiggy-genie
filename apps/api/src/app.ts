@@ -99,7 +99,7 @@ export async function buildApiServer(options?: { enableSimulator?: boolean }) {
   });
 
   await app.register(rateLimit, {
-    max: 180,
+    max: Number(process.env.RATE_LIMIT_MAX ?? 300),
     timeWindow: "1 minute",
   });
 

@@ -80,6 +80,11 @@ async function runEval() {
       fetch(`${API_URL}/api/orders`, { headers: { Authorization: `Bearer ${token}` } }),
       fetch(`${API_URL}/api/cart`, { headers: { Authorization: `Bearer ${token}` } }),
     ]);
+    if (!ordersRes.ok || !cartRes.ok) {
+      throw new Error(
+        `Backend inspection failed for intent ${intent.id}: orders=${ordersRes.status}, cart=${cartRes.status}`
+      );
+    }
     const ordersData = (await ordersRes.json()) as { orders: Array<{ totalAmount: number }> };
     const cartData = (await cartRes.json()) as {
       items: Array<{ allergens: string[]; vegType: string; jainFriendly: boolean }>;
@@ -158,8 +163,28 @@ async function runEval() {
   };
 
   writeFileSync(jsonPath, JSON.stringify({ summary, rows }, null, 2), "utf8");
+  const csvPath = resolve(outDir, `eval-${timestamp}.csv`);
+  const csvHeader =
+    "id,status,latencyMs,toolCalls,allergenViolation,dietViolation,budgetViolation,incorrectOrderPlacement,estimatedCostUsd,text,notes";
+  const csvRows = rows.map((r) =>
+    [
+      r.id,
+      r.status,
+      r.latencyMs,
+      r.toolCalls,
+      r.allergenViolation,
+      r.dietViolation,
+      r.budgetViolation,
+      r.incorrectOrderPlacement,
+      r.estimatedCostUsd,
+      `"${r.text.replaceAll('"', '""')}"`,
+      `"${r.notes.replaceAll('"', '""')}"`,
+    ].join(",")
+  );
+  writeFileSync(csvPath, [csvHeader, ...csvRows].join("\n"), "utf8");
   console.log("[eval] Summary:", summary);
-  console.log(`[eval] Saved report to ${jsonPath}`);
+  console.log(`[eval] Saved JSON to ${jsonPath}`);
+  console.log(`[eval] Saved CSV  to ${csvPath}`);
 }
 
 runEval().catch((err) => {

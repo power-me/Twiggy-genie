@@ -31,14 +31,15 @@ See `.env.example`: `DATABASE_URL`, `JWT_SECRET`, `CONFIRMATION_TTL_SECONDS`, `O
 - **Managed PostgreSQL created:** Supabase project `twiggy-genie` (`jqkarhtsgbfkwpxzmbkk`, region `ap-south-1`, `https://jqkarhtsgbfkwpxzmbkk.supabase.co`, status `ACTIVE_HEALTHY`).
 - **Schema migration applied:** All 10 tables created in `public` (`User`, `Restaurant`, `Dish`, `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderStatusHistory`, `OrderConfirmation`, `PreferenceMemory`) with indexes and FKs via `supabase_mcp:apply_migration`.
 - **Security advisory:** RLS is currently disabled on those 10 tables in Supabase `public`. Enable RLS to lock down Supabase Data API access (Prisma connects as `postgres` role and bypasses RLS).
-- **Seed status:** Ready to run `npm run db:import` once `DATABASE_URL` is configured in `.env`. (Dataset integrity verified locally: 120 restaurants, 3,000 dishes, 40 intents, 9 closed, 8 prompt-injection descriptions.)
+- **Seed status:** **COMPLETE** — 120/120 restaurants, 3,000/3,000 dishes, 8 prompt-injection descriptions flagged, 0 invalid records (92.2s via IPv4 Session pooler).
 
-## Part 2 Build & Test Verification
+## Part 2 Build, Live Test & Evaluation Verification
 - `npm install`: OK (316 packages).
 - `npm run build`: PASS across all 8 workspaces (`@twiggy/shared`, `@twiggy/validation`, `@twiggy/database`, `@twiggy/commerce`, `@twiggy/agent`, `@twiggy/mcp-server`, `@twiggy/api`, `@twiggy/web`). Next.js generated 8/8 static pages.
 - Fixed in `94d190d`: TS types in `importer.ts`, `OrderStatus` import in `orders.ts`, error narrowing in `app.ts`, build order (`@twiggy/mcp-server` before `@twiggy/api`), and `isExplicitOrderConfirmation("Yes, confirm order")` regex.
-- `npm run test:unit`: **11/11 PASS** (`guardrails.test.ts`: 7/7, `dataset-integrity.test.ts`: 4/4).
-- `npm run test:mcp`: **1/1 contract test PASS**, 2 live tests skipped (waiting for `DATABASE_URL` + running API server).
+- `RUN_LIVE_TESTS=true npx vitest run`: **5/5 files, 18/18 PASS** (`guardrails.test.ts` 7/7, `dataset-integrity.test.ts` 4/4, `api.test.ts` 3/3, `mcp-contract.test.ts` 3/3, `confirmation-security.test.ts` 1/1).
+- `EVAL_LIMIT=40 npx tsx scripts/evaluations/run-eval.ts`: **40/40 intents evaluated** (deterministic planner mode, `$0.00` LLM cost): **29 passed, 11 blocked unsafe, 0 partial, 0 failed**, **0 allergen/diet/budget/unauthorized-order violations**, avg **0.85 tool calls**, avg **473 ms latency**.
+- Fixed `RATE_LIMIT_MAX` configurability (default `300/min`) in `apps/api/src/app.ts` and added HTTP status guards + CSV export in `scripts/evaluations/run-eval.ts`.
 
 ## GitHub Status
 - Repository: `https://github.com/power-me/Twiggy-genie.git`

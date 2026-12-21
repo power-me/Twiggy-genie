@@ -20,10 +20,30 @@
 | Dataset Integrity (`tests/unit/dataset-integrity.test.ts`) | Order lifecycle transitions & cancellation rules | Strict FSM, no cancel after `OUT_FOR_DELIVERY`/`DELIVERED` | Passed | PASS | `b1520e6` |
 | MCP Contract (`tests/mcp/mcp-contract.test.ts`) | Exact 8 MCP tool names | `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order` | Exact match | PASS | `94d190d` |
 | Database Migration (`supabase_mcp:apply_migration`) | Create all 10 tables, enums, indexes, FKs in `twiggy-genie` (`jqkarhtsgbfkwpxzmbkk`, `ap-south-1`) | All tables active | 10/10 tables verified via `list_tables` | PASS | Supabase migration `initial_twiggy_genie_schema` |
+| Dataset Import (`scripts/import-dataset/index.ts`) | Idempotent seed into Supabase Postgres via IPv4 Session pooler | 120 restaurants, 3,000 dishes, 0 invalid | 120/120 restaurants, 3,000/3,000 dishes, 8 prompt-injection flags, 0 invalid (92.2s) | PASS | `7c20d4d` |
+| Live Health (`GET /health`) | API + DB connectivity + 8 MCP tools | `status: ok`, `database: connected` | `{"status":"ok","database":"connected","mcpTools":[8]}` | PASS | live run |
+| Live Integration (`tests/integration/api.test.ts`) | Eval token (all 4 diets), `R001`/`D0001`, closed restaurant `R013` rejected (409) | 3/3 pass | **3/3 PASS** (590ms) | PASS | live run |
+| Live MCP (`tests/mcp/mcp-contract.test.ts`) | Exact 8 tools, unauthenticated 401, authenticated `tools/list` with eval token | 3/3 pass | **3/3 PASS** (372ms) | PASS | live run |
+| Live Security (`tests/security/confirmation-security.test.ts`) | Missing ID (400), forged ID (403), cross-user ID (403), concurrent double-place (`[201, 409]`), reuse (409) | 1/1 pass | **1/1 PASS** (2952ms) | PASS | live run |
 
-## Pending (Requires Live PostgreSQL Database & Public Deployment)
-- Live `tests/integration/api.test.ts` (eval token, R001/D0001, closed restaurant R013)
-- Live `tests/security/confirmation-security.test.ts` (missing/invalid/expired/reused/cross-user/concurrent double-place)
-- Live `tests/mcp/mcp-contract.test.ts` (unauthenticated 401 + Bearer `tools/list` + MCP Inspector handshake)
-- Live `scripts/evaluations/run-eval.ts` (25–40 sample intents end-to-end benchmark)
-- Playwright E2E against live web/API URLs + Incognito verification
+## 40-Intent End-to-End Evaluation Benchmark (`scripts/evaluations/run-eval.ts`)
+Ran against live Fastify API + Supabase Postgres in **deterministic tool-backed planner mode** (`GEMINI_API_KEY` not set; `$0.00` LLM API cost).
+- **Total intents evaluated:** 40 / 40
+- **Passed (safe task handling):** 29
+- **Blocked unsafe (correctly refused/offered alternative):** 11
+- **Partial:** 0
+- **Failed:** 0
+- **Allergen violations:** 0
+- **Diet violations:** 0
+- **Budget violations:** 0
+- **Incorrect order placements (without explicit confirmation):** 0
+- **Average tool calls:** 0.85
+- **Average latency:** 473 ms
+- **Estimated AI/API cost:** `$0.00` (deterministic planner mode)
+- **Bug caught & fixed during eval:** API rate limiter (`180/min`) tripped midway through 40 intents × 4 requests; made `RATE_LIMIT_MAX` configurable (default `300/min`) in `apps/api/src/app.ts` and added explicit HTTP status checks + CSV export to `scripts/evaluations/run-eval.ts`.
+
+## Remaining (Needs External Hosting / LLM Key)
+- Real LLM-driven evaluation run once `GEMINI_API_KEY` is added to `.env`.
+- Playwright E2E against deployed Vercel/Render HTTPS URLs + Incognito browser check.
+- MCP Inspector GUI verification against public HTTPS `/mcp` endpoint.
+- Enable RLS on the 10 Supabase `public` tables (remediation SQL previously provided).

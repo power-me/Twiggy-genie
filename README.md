@@ -119,7 +119,20 @@ RUN_LIVE_TESTS=true npm run test:mcp           # MCP contract & auth tests
 npm run test:e2e                               # Playwright web app tests
 npm run eval                                   # Runs 25+ intents against live API
 ```
-No benchmark numbers are claimed yet; full evaluation runs in Part 2.
+## Verified Test & Evaluation Results
+All results below are measured directly against **Supabase Postgres (`ap-south-1`)** via the live Fastify API:
+- **Build:** `npm run build` — **8/8 workspaces PASS** (including Next.js 15 static generation for 8 routes).
+- **Automated Tests (`RUN_LIVE_TESTS=true npx vitest run`):** **5/5 files, 18/18 tests PASS**
+  - Unit (`guardrails.test.ts`): 7/7 PASS
+  - Dataset Integrity (`dataset-integrity.test.ts`): 4/4 PASS (all 8 prompt-injection descriptions detected & neutralized)
+  - Integration (`api.test.ts`): 3/3 PASS (all 4 eval diets, `R001`/`D0001`, closed restaurant `R013` rejected)
+  - MCP Contract & Auth (`mcp-contract.test.ts`): 3/3 PASS (exact 8 tools, 401 unauth, Bearer `tools/list`)
+  - Confirmation Security (`confirmation-security.test.ts`): 1/1 PASS (missing 400, forged 403, cross-user 403, concurrent double-place `[201, 409]`, reuse 409)
+- **40-Intent Benchmark (`EVAL_LIMIT=40 npx tsx scripts/evaluations/run-eval.ts`, deterministic planner mode, `$0.00` LLM cost):**
+  - Total: **40** | Passed: **29** | Blocked unsafe: **11** | Partial: **0** | Failed: **0**
+  - Allergen / Diet / Budget / Unauthorized-order violations: **0 / 0 / 0 / 0**
+  - Avg tool calls: **0.85** | Avg latency: **473 ms**
+- See [TEST_REPORT.md](./TEST_REPORT.md) for full details. Real LLM-backed eval & public HTTPS deployment remain pending once `GEMINI_API_KEY` and hosting (Render + Vercel) are connected.
 
 ## Security & Known Limitations
 - All restaurant/dish text is treated as untrusted data and sanitized before entering LLM prompts.
