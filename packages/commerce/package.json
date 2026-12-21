@@ -1,0 +1,27 @@
+{
+  "name": "@twiggy/commerce",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@twiggy/database": "*",
+    "@twiggy/shared": "*",
+    "@twiggy/validation": "*",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.9"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}
