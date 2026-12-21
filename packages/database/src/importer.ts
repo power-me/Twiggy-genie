@@ -5,7 +5,7 @@ import {
   normalizeDishVegType,
   sanitizeUntrustedText,
 } from "@twiggy/shared";
-import { prisma } from "./index.js";
+import { prisma, type Prisma } from "./index.js";
 
 interface RawRestaurant {
   id: string;
@@ -162,7 +162,7 @@ export async function importTwiggyDataset(dataDir?: string): Promise<ImportStats
     prepMinutes: number;
     rating: number;
     isAvailable: boolean;
-    metadata: { source: string; originalVegType: string; originalAllergens: unknown };
+    metadata: { source: string; originalVegType: string; originalAllergens: Prisma.InputJsonValue | null };
   }> = [];
 
   for (const d of rawDishes) {
@@ -227,7 +227,7 @@ export async function importTwiggyDataset(dataDir?: string): Promise<ImportStats
       metadata: {
         source: "twiggy_genie_v1",
         originalVegType: d.veg_type,
-        originalAllergens: d.allergens ?? null,
+        originalAllergens: (d.allergens ?? null) as Prisma.InputJsonValue | null,
       },
     });
   }

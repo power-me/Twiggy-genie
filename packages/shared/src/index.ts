@@ -404,7 +404,7 @@ export function sanitizeUntrustedText(raw: string | null | undefined): {
 export function isExplicitOrderConfirmation(message: string): boolean {
   const normalized = message.trim().toLowerCase().replace(/[.!?,]+$/g, "");
   const explicitPatterns = [
-    /^(yes|yep|yeah)\s*,?\s*(please\s+)?(confirm|place|submit|go ahead|order|book)(\s+(the|my)\s+order|\s+it|\s+now)?$/,
+    /^(yes|yep|yeah)\s*,?\s*(please\s+)?(confirm|place|submit|go ahead|order|book)(\s+((the|my)\s+)?order|\s+it|\s+now)?$/,
     /^(confirm|place|submit)\s+(the\s+|my\s+)?order(\s+now|\s+please)?$/,
     /^yes\s*,?\s*i\s+confirm$/,
     /^i\s+confirm(\s+(the|my)\s+order|\s+and\s+place(\s+the)?\s+order)?$/,

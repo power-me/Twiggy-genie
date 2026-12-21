@@ -131,7 +131,12 @@ export async function buildApiServer(options?: { enableSimulator?: boolean }) {
     return reply.status(statusCode).send({
       error: {
         code: statusCode >= 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR",
-        message: statusCode >= 500 ? "An unexpected server error occurred." : error.message,
+        message:
+          statusCode >= 500
+            ? "An unexpected server error occurred."
+            : error instanceof Error
+              ? error.message
+              : "Bad request.",
       },
     });
   });

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { prisma, type OrderStatus, type User } from "@twiggy/database";
+import { prisma, type User } from "@twiggy/database";
 import {
   ALLOWED_ORDER_TRANSITIONS,
   AppError,
@@ -12,6 +12,7 @@ import {
   ORDER_LIFECYCLE_SEQUENCE,
   sanitizeUntrustedText,
   type DishVegType,
+  type OrderStatus,
   type UserDiet,
 } from "@twiggy/shared";
 import type {
