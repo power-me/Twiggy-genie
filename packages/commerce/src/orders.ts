@@ -223,7 +223,8 @@ export async function placeOrder(user: User, input: PlaceOrderInput) {
     );
   }
 
-  const createdOrder = await prisma.$transaction(async (tx) => {
+  const createdOrder = await prisma.$transaction(
+    async (tx) => {
     const confirmation = await tx.orderConfirmation.findUnique({
       where: { token: confirmationToken },
     });
@@ -395,7 +396,7 @@ export async function placeOrder(user: User, input: PlaceOrderInput) {
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
     return order;
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 
   // Record non-critical preference memory after transaction commits
   await prisma.preferenceMemory
@@ -442,7 +443,8 @@ export async function trackOrder(userId: string, orderId: string) {
 }
 
 export async function cancelOrder(userId: string, input: CancelOrderInput) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(
+    async (tx) => {
     const order = await tx.order.findFirst({
       where: { id: input.orderId, userId },
     });
@@ -479,7 +481,7 @@ export async function cancelOrder(userId: string, input: CancelOrderInput) {
     });
 
     return updated;
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }
 
 export async function transitionOrderStatus(
@@ -487,7 +489,8 @@ export async function transitionOrderStatus(
   nextStatus: OrderStatus,
   note?: string
 ) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(
+    async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order) {
       throw new AppError("ORDER_NOT_FOUND", `Order '${orderId}' not found.`, 404);
@@ -513,7 +516,7 @@ export async function transitionOrderStatus(
         },
       },
     });
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }
 
 /**
