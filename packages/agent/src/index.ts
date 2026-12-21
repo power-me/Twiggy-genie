@@ -86,8 +86,8 @@ function resolveLanguageModel(): { model: LanguageModelV1; name: string } | null
   if (provider === "gemini" && process.env.GEMINI_API_KEY) {
     const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
     return {
-      model: google(modelId || "gemini-2.5-flash") as unknown as LanguageModelV1,
-      name: `gemini:${modelId || "gemini-2.5-flash"}`,
+      model: google(modelId || "gemini-3.5-flash-lite") as unknown as LanguageModelV1,
+      name: `gemini:${modelId || "gemini-3.5-flash-lite"}`,
     };
   }
   if (provider === "openai" && process.env.OPENAI_API_KEY) {

@@ -44,7 +44,8 @@ See `.env.example`: `DATABASE_URL`, `JWT_SECRET`, `CONFIRMATION_TTL_SECONDS`, `O
 ## Production Deployment Status
 - **Database:** Supabase PostgreSQL `twiggy-genie` (`jqkarhtsgbfkwpxzmbkk`, `ap-south-1`, `ACTIVE_HEALTHY`, **120 restaurants**, **3,000 dishes**, **RLS enabled on 10/10 tables**, 0 advisories).
 - **Backend API & MCP:** `https://twiggy-genie-dx5x.onrender.com` (Render Free Docker) — `/health` HTTP 200, **18/18 live tests PASS** after Prisma timeout fix (`89068e0`).
-- **Frontend:** `https://twiggy-genie-6h8hkvrky-home-da35.vercel.app` (Vercel) — ⚠️ currently gated by Vercel SSO (`HTTP 302 -> vercel.com/sso-api`); turn off Deployment Protection or use the public production domain for incognito access.
+- **Frontend:** `https://twiggy-genie-l7n0iicdv-home-da35.vercel.app` (Vercel) — **HTTP/2 200**, public & incognito-accessible (no SSO redirect).
+- **LLM Note:** Updated default Gemini model to `gemini-3.5-flash-lite` (since `gemini-2.5-flash` is retired for new keys). Multi-step tool calls with `@ai-sdk/google@1.2.19` currently hit Gemini 3.5's `thought_signature` requirement; agent gracefully falls back to the deterministic tool-backed planner. Upgrading `@ai-sdk/google` to v2+/AI SDK v5 resolves native thought signatures.
 
 ## GitHub Status
 - Repository: `https://github.com/power-me/Twiggy-genie.git`

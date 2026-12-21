@@ -124,7 +124,7 @@ npm run eval                                   # Runs 25+ intents against live A
 - **Health Check:** `https://twiggy-genie-dx5x.onrender.com/health` (`database: connected`)
 - **Remote MCP Endpoint (Streamable HTTP):** `https://twiggy-genie-dx5x.onrender.com/mcp`
 - **Eval Token Endpoint:** `POST https://twiggy-genie-dx5x.onrender.com/api/eval/token`
-- **Frontend (Vercel):** `https://twiggy-genie-6h8hkvrky-home-da35.vercel.app` *(note: ensure Vercel **Deployment Protection** is disabled / share your public Production domain so incognito browsers do not hit Vercel SSO)*
+- **Frontend (Vercel, public incognito-verified HTTP 200):** `https://twiggy-genie-l7n0iicdv-home-da35.vercel.app`
 - **Database:** Supabase PostgreSQL (`twiggy-genie`, `ap-south-1`, RLS enabled on all 10 tables)
 
 ## Verified Test & Evaluation Results
