@@ -379,11 +379,22 @@ export async function buildApiServer(options?: { enableSimulator?: boolean }) {
     const acceptsSse = request.headers.accept?.includes("text/event-stream");
 
     if (acceptsSse) {
+      const origin = typeof request.headers.origin === "string" ? request.headers.origin : undefined;
+      const corsHeaders: Record<string, string> =
+        origin && isAllowedOrigin(origin)
+          ? {
+              "Access-Control-Allow-Origin": origin,
+              "Access-Control-Allow-Credentials": "true",
+              Vary: "Origin",
+            }
+          : {};
+
       reply.raw.writeHead(200, {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache, no-transform",
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",
+        ...corsHeaders,
       });
 
       const sendEvent = (event: string, data: unknown) => {
