@@ -413,6 +413,10 @@ export function isExplicitOrderConfirmation(message: string): boolean {
     /^place\s+it(\s+now|\s+please)?$/,
     /^go\s+ahead\s+and\s+place\s+(the\s+|my\s+)?order$/,
     /^yes\s+place\s+it$/,
+    // Hinglish explicit confirmations
+    /^(haan|ha|han)\s*,?\s*(order\s+)?(confirm|place)\s+(karo|kar\s+do|kijiye)$/,
+    /^(order\s+)?(confirm|place)\s+(karo|kar\s+do|kijiye)$/,
+    /^haan\s*,?\s*order\s+kar\s+do$/,
   ];
   return explicitPatterns.some((re) => re.test(normalized));
 }

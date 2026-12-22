@@ -7,13 +7,18 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  Mic,
+  MicOff,
   Minus,
+  Package,
   Plus,
   Send,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Trash2,
+  Volume2,
+  VolumeX,
   Wrench,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -23,7 +28,62 @@ import {
   getStoredToken,
   type CartView,
   type OrderPreview,
+  type OrderRecord,
 } from "@/lib/api";
+
+const ORDER_STEPS = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+
+function getTimeBasedSuggestions(): { label: string; prompts: string[] } {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 11) {
+    return {
+      label: "Good morning! Breakfast picks",
+      prompts: [
+        "Find a South Indian breakfast under ₹250",
+        "₹200 ke andar dosa order karo",
+        "Show me light healthy options",
+      ],
+    };
+  }
+  if (hour >= 11 && hour < 16) {
+    return {
+      label: "Lunchtime picks",
+      prompts: [
+        "Find biryani under ₹350 that arrives in 30 mins",
+        "₹300 ke andar spicy vegetarian lunch dikhao",
+        "Show me Jain-friendly options",
+      ],
+    };
+  }
+  if (hour >= 16 && hour < 19) {
+    return {
+      label: "Evening snack cravings",
+      prompts: [
+        "Find street food snacks under ₹200",
+        "Desserts under ₹150 with no tree nuts",
+        "Halka snack dikhao 25 min mein",
+      ],
+    };
+  }
+  if (hour >= 19 && hour < 23) {
+    return {
+      label: "Dinner recommendations",
+      prompts: [
+        "Find something spicy under ₹300, no peanuts",
+        "₹350 ke andar paneer dish dikhao",
+        "Light dinner under ₹300",
+      ],
+    };
+  }
+  return {
+    label: "Late-night cravings",
+    prompts: [
+      "Fastest open restaurant under ₹300",
+      "Spicy food in 25 minutes",
+      "Something sweet under ₹200",
+    ],
+  };
+}
 
 interface ToolTrace {
   toolName: string;
@@ -58,7 +118,77 @@ export default function GenieChatPage() {
   const [activePreview, setActivePreview] = useState<OrderPreview | null>(null);
   const [highValueAck, setHighValueAck] = useState(false);
   const [cartBusy, setCartBusy] = useState(false);
+  const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speakReplies, setSpeakReplies] = useState(false);
+  const [timePicks, setTimePicks] = useState<{ label: string; prompts: string[] } | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setTimePicks(getTimeBasedSuggestions());
+  }, []);
+
+  // Poll live order status when an order is active in chat
+  useEffect(() => {
+    if (!activeOrder || activeOrder.status === "DELIVERED" || activeOrder.status === "CANCELLED") {
+      return;
+    }
+    const timer = setInterval(() => {
+      void apiFetch<OrderRecord>(`/api/orders/${activeOrder.id}`)
+        .then((updated) => setActiveOrder(updated))
+        .catch(() => {});
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [activeOrder]);
+
+  const toggleVoiceInput = () => {
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }; webkitSpeechRecognition?: new () => { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void } }).SpeechRecognition ??
+      (window as unknown as { webkitSpeechRecognition?: new () => { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void } }).webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `v_${Date.now()}`,
+          role: "assistant",
+          content: "Voice input requires a browser supporting the free Web Speech API (Chrome, Edge, or Safari).",
+        },
+      ]);
+      return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript ?? "";
+      if (transcript) {
+        setInput(transcript);
+        void sendMessage(transcript);
+      }
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+
+  const speakText = (text: string) => {
+    if (!speakReplies || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const clean = text.replace(/[*`#]/g, "").slice(0, 300);
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = "en-IN";
+    window.speechSynthesis.speak(utter);
+  };
 
   const loadCart = useCallback(async () => {
     try {
@@ -141,9 +271,11 @@ export default function GenieChatPage() {
           const data = JSON.parse(dataLine.slice(5).trim());
 
           if (event === "text") {
+            const replyText = String(data);
             setMessages((prev) =>
-              prev.map((m) => (m.id === assistantId ? { ...m, content: String(data) } : m))
+              prev.map((m) => (m.id === assistantId ? { ...m, content: replyText } : m))
             );
+            speakText(replyText);
           } else if (event === "tool_call") {
             const trace = data as ToolTrace;
             setMessages((prev) =>
@@ -170,6 +302,7 @@ export default function GenieChatPage() {
           } else if (event === "order") {
             setActivePreview(null);
             setHighValueAck(false);
+            setActiveOrder(data as OrderRecord);
           }
         }
       }
@@ -235,10 +368,41 @@ export default function GenieChatPage() {
               </span>
               <div>
                 <h1 className="text-sm font-bold text-stone-900">Genie AI Assistant</h1>
-                <p className="text-xs text-stone-500">Uses MCP commerce tools with live guardrails</p>
+                <p className="text-xs text-stone-500">English & Hinglish · Voice · MCP guardrails</p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setSpeakReplies((v) => !v)}
+              className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                speakReplies
+                  ? "bg-[#fff2ed] text-[#e0460f]"
+                  : "bg-stone-100 text-stone-500 hover:bg-stone-200"
+              }`}
+              title="Toggle free browser voice replies"
+            >
+              {speakReplies ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{speakReplies ? "Voice On" : "Voice Off"}</span>
+            </button>
           </div>
+
+          {timePicks && messages.length <= 2 && (
+            <div className="border-b border-stone-100 bg-stone-50/70 px-5 py-2.5">
+              <p className="mb-1.5 text-[11px] font-semibold text-stone-500">{timePicks.label}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {timePicks.prompts.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => void sendMessage(p)}
+                    className="rounded-full border border-orange-200 bg-white px-3 py-1 text-xs text-stone-700 transition hover:bg-[#fff2ed] hover:text-[#e0460f]"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
             {messages.map((m) => (
@@ -298,10 +462,23 @@ export default function GenieChatPage() {
             }}
             className="flex items-center gap-2 border-t border-stone-100 p-3.5"
           >
+            <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={streaming}
+              title={listening ? "Stop voice input" : "Speak in English or Hinglish"}
+              className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
+                listening
+                  ? "animate-pulse border-red-400 bg-red-50 text-red-600"
+                  : "border-stone-300 bg-white text-stone-600 hover:bg-stone-100"
+              }`}
+            >
+              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask for something spicy under ₹300, no peanuts..."
+              placeholder="Ask in English or Hinglish (e.g. ₹300 ke andar spicy veg)..."
               className="flex-1 rounded-full border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm outline-none focus:border-[#ff5a1f] focus:bg-white"
             />
             <button
@@ -435,6 +612,35 @@ export default function GenieChatPage() {
               >
                 Confirm & Place Order
               </button>
+            </div>
+          )}
+
+          {activeOrder && (
+            <div className="rounded-3xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-emerald-900">
+                  <Package className="h-4 w-4 text-emerald-600" />
+                  Live Order Tracking
+                </h3>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                  {activeOrder.status.replace(/_/g, " ")}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-emerald-800">
+                {activeOrder.restaurant.name} · ETA {activeOrder.estimatedDeliveryTime} mins
+              </p>
+              <div className="mt-3 grid grid-cols-5 gap-1">
+                {ORDER_STEPS.map((step, i) => (
+                  <div
+                    key={step}
+                    className={`h-1.5 rounded-full ${
+                      i <= ORDER_STEPS.indexOf(activeOrder.status) ? "bg-emerald-600" : "bg-emerald-200"
+                    }`}
+                    title={step.replace(/_/g, " ")}
+                  />
+                ))}
+              </div>
+              <p className="mt-1.5 font-mono text-[10px] text-emerald-700">ID: {activeOrder.id}</p>
             </div>
           )}
         </aside>

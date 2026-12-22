@@ -23,6 +23,7 @@ import {
   isExplicitOrderConfirmation,
   sanitizeUntrustedText,
 } from "@twiggy/shared";
+import { runWithNativeGemini } from "./gemini.js";
 
 export interface AgentToolTraceEvent {
   toolName: string;
@@ -72,6 +73,7 @@ function buildSystemPrompt(user: User, preferencesText: string): string {
     "5. NEVER call place_order unless the user has explicitly confirmed the preview (phrases like 'looks good', 'interesting', 'maybe', 'show me' are NOT confirmation).",
     `6. If an order total exceeds ${formatRupees(HIGH_VALUE_CONFIRMATION_THRESHOLD)}, explicitly state the amount and ask again for confirmation before placing the order.`,
     "7. Ask one clear clarifying question when the user request is ambiguous (e.g. 'something nice', 'make it two' with empty cart).",
+    "8. Understand both English and Hinglish (e.g. '₹300 ke andar kuch spicy veg order karo', 'peanuts mat daalna', 'mera cart dikhao', 'haan confirm karo'). Reply in the user's language style.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -251,7 +253,31 @@ export async function runGenieAgent(input: AgentRunInput): Promise<AgentRunResul
     .filter(Boolean)
     .join(" | ");
 
-  const resolvedModel = resolveLanguageModel();
+  // Use official @google/genai runner for Gemini so thought_signature is preserved across multi-step tool calls
+  const provider = (process.env.LLM_PROVIDER ?? "gemini").toLowerCase();
+  if (provider === "gemini" && process.env.GEMINI_API_KEY) {
+    try {
+      return await runWithNativeGemini({
+        apiKey: process.env.GEMINI_API_KEY,
+        model: process.env.LLM_MODEL || "gemini-3.5-flash-lite",
+        systemInstruction: buildSystemPrompt(user, preferencesText),
+        user,
+        message,
+        history: input.history,
+        tracedExecute,
+        toolCalls,
+        onEvent,
+        startedAt,
+      });
+    } catch (err) {
+      onEvent?.({
+        type: "error",
+        data: { message: err instanceof Error ? err.message : "Gemini execution failed, falling back." },
+      });
+    }
+  }
+
+  const resolvedModel = provider === "gemini" ? null : resolveLanguageModel();
 
   if (resolvedModel) {
     try {
@@ -466,8 +492,8 @@ async function runDeterministicFallback(
     }
   }
 
-  // View cart intent
-  if (/\b(show|view|my)\s+cart\b/.test(lower)) {
+  // View cart intent (English + Hinglish)
+  if (/\b(show|view|my)\s+cart\b|\b(mera\s+cart|cart\s+dikhao|cart\s+dekho)\b/.test(lower)) {
     const cart = await tracedExecute("view_cart", {}, () => viewCart(user));
     const reply =
       cart.items.length === 0
@@ -516,14 +542,14 @@ async function runDeterministicFallback(
     }
   }
 
-  // Ambiguous short requests -> ask one clear clarifying question
+  // Ambiguous short requests -> ask one clear clarifying question (English + Hinglish)
   if (
-    /^(something nice|food|anything|make it two|surprise me|order food|hungry)$/i.test(
+    /^(something nice|food|anything|make it two|do bana do|surprise me|order food|hungry|kuch achha|kuch khana)$/i.test(
       message.trim()
     )
   ) {
     const reply =
-      lower === "make it two"
+      lower === "make it two" || lower === "do bana do"
         ? "Which dish would you like me to make two of? Your cart is currently empty."
         : `Sure! What cuisine, spice level, or budget (e.g. under ${formatRupees(user.defaultBudget)}) are you in the mood for today in ${user.city}?`;
     onEvent?.({ type: "clarification", data: { question: reply } });
@@ -538,11 +564,28 @@ async function runDeterministicFallback(
     };
   }
 
-  // Extract constraints for search
-  const priceMatch = lower.match(/(?:under|below|max|less than)\s*(?:₹|rs\.?|inr)?\s*(\d{2,5})/i);
-  const etaMatch = lower.match(/(?:in|within|under)\s*(\d{1,3})\s*(?:min|mins|minutes)/i);
-  const minSpiceLevel = /\bspicy\b/.test(lower) ? 3 : /\bmild|light\b/.test(lower) ? 0 : undefined;
-  const maxSpiceLevel = /\bmild|light|less spicy\b/.test(lower) ? 2 : undefined;
+  // Extract constraints for search (English + Hinglish)
+  const priceMatch =
+    lower.match(/(?:under|below|max|less than)\s*(?:₹|rs\.?|inr)?\s*(\d{2,5})/i) ??
+    lower.match(/(?:₹|rs\.?|inr)?\s*(\d{2,5})\s*(?:ke\s+andar|se\s+kam|rupees?\s+ke\s+andar|tak)/i);
+  const etaMatch =
+    lower.match(/(?:in|within|under)\s*(\d{1,3})\s*(?:min|mins|minutes)/i) ??
+    lower.match(/(\d{1,3})\s*(?:min|mins|minutes)\s*(?:mein|me|ke\s+andar)/i);
+  const minSpiceLevel = /\bspicy|teekha|tikha|masaledar\b/.test(lower)
+    ? 3
+    : /\bmild|light|halka\b/.test(lower)
+      ? 0
+      : undefined;
+  const maxSpiceLevel = /\bmild|light|less spicy|kam teekha|halka\b/.test(lower) ? 2 : undefined;
+
+  const extraExcludedAllergens: string[] = [];
+  if (/(?:no|without)\s+peanuts?|peanuts?\s+mat|moongfali\s+mat/.test(lower)) extraExcludedAllergens.push("peanut");
+  if (/(?:no|without)\s+dairy|dairy\s+mat|doodh\s+mat/.test(lower)) extraExcludedAllergens.push("dairy");
+  if (/(?:no|without)\s+nuts?|nuts?\s+mat/.test(lower)) extraExcludedAllergens.push("tree_nut");
+  if (/(?:no|without)\s+soy|soy\s+mat/.test(lower)) extraExcludedAllergens.push("soy");
+  if (/(?:no|without)\s+egg|egg\s+mat|anda\s+mat/.test(lower)) extraExcludedAllergens.push("egg");
+  if (/(?:no|without)\s+gluten|gluten\s+mat/.test(lower)) extraExcludedAllergens.push("gluten");
+  if (/(?:no|without)\s+shellfish|prawn\s+mat/.test(lower)) extraExcludedAllergens.push("shellfish");
 
   let query: string | undefined;
   if (/biryani/.test(lower)) query = "biryani";
@@ -550,13 +593,13 @@ async function runDeterministicFallback(
   else if (/paneer/.test(lower)) query = "paneer";
   else if (/prawn/.test(lower)) query = "prawn";
   else if (/egg fried rice/.test(lower)) query = "egg fried rice";
-  else if (/dessert|sweet/.test(lower)) query = undefined;
+  else if (/dessert|sweet|meetha|mithai/.test(lower)) query = undefined;
 
   let cuisine: string | undefined;
   if (/chinese/.test(lower)) cuisine = "Chinese";
   else if (/south indian/.test(lower)) cuisine = "South Indian";
   else if (/north indian/.test(lower)) cuisine = "North Indian";
-  else if (/dessert|sweet/.test(lower)) cuisine = "Desserts";
+  else if (/dessert|sweet|meetha|mithai/.test(lower)) cuisine = "Desserts";
   else if (/healthy/.test(lower)) cuisine = "Healthy";
   else if (/seafood/.test(lower)) cuisine = "Seafood";
 
@@ -568,6 +611,7 @@ async function runDeterministicFallback(
     maxEtaMinutes: etaMatch ? Number(etaMatch[1]) : undefined,
     minSpiceLevel,
     maxSpiceLevel,
+    ...(extraExcludedAllergens.length > 0 ? { excludeAllergens: extraExcludedAllergens } : {}),
     limit: 5,
   };
 

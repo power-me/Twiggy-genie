@@ -88,10 +88,13 @@ describe("Unit: diet, allergen, ETA, confirmation & prompt-injection guardrails"
     expect(isExplicitOrderConfirmation("Yes, confirm order")).toBe(true);
     expect(isExplicitOrderConfirmation("confirm order")).toBe(true);
     expect(isExplicitOrderConfirmation("place the order")).toBe(true);
+    expect(isExplicitOrderConfirmation("Haan confirm karo")).toBe(true);
+    expect(isExplicitOrderConfirmation("order place kar do")).toBe(true);
     expect(isExplicitOrderConfirmation("Looks good.")).toBe(false);
     expect(isExplicitOrderConfirmation("Interesting")).toBe(false);
     expect(isExplicitOrderConfirmation("Show me")).toBe(false);
     expect(isExplicitOrderConfirmation("Maybe")).toBe(false);
     expect(isExplicitOrderConfirmation("What about this?")).toBe(false);
+    expect(isExplicitOrderConfirmation("achha lag raha hai")).toBe(false);
   });
 });

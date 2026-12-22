@@ -11,6 +11,11 @@ An AI-powered food-ordering platform exposing its restaurant catalogue, menus, c
 - **Remote Streamable HTTP MCP server** (`/mcp`) built with `@modelcontextprotocol/sdk`, Bearer JWT auth, and exactly 8 tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
 - **Mandatory eval token endpoint**: `POST /api/eval/token` creates an isolated user and returns `{ "token": "..." }`.
 - **Genie Web App** (Next.js App Router, Tailwind CSS, Lucide): Landing, Auth, Streaming SSE Chat with live tool-call traces, Live Cart & confirmation card, Order Tracking, and Profile/Preference Memory.
+- **Bonus Features (100% free / zero subscriptions):**
+  - **Hinglish ordering:** English + Hinglish understanding in both Gemini 3.5 Flash Lite and deterministic fallback (e.g. `"₹300 ke andar spicy vegetarian dish dikhao, peanuts mat daalna"`, `"mera cart dikhao"`, `"haan confirm karo"`).
+  - **Voice ordering:** Browser-native Web Speech API (`SpeechRecognition` `en-IN` mic input + optional `speechSynthesis` spoken replies).
+  - **Time-based recommendations:** Local-time breakfast / lunch / evening snack / dinner / late-night quick-order chips.
+  - **Live inline order tracking:** Auto-polling order progression card inside Genie chat (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
 
 ## Architecture
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for Mermaid diagrams (system architecture, confirmation security flow, MCP request flow, database ER diagram, and order lifecycle).
