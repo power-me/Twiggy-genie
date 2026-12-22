@@ -588,9 +588,18 @@ async function runDeterministicFallback(
   if (/(?:no|without)\s+shellfish|prawn\s+mat/.test(lower)) extraExcludedAllergens.push("shellfish");
 
   let query: string | undefined;
-  if (/biryani/.test(lower)) query = "biryani";
+  if (/fried rice/.test(lower)) query = "fried rice";
+  else if (/biryani/.test(lower)) query = "biryani";
+  else if (/pulao/.test(lower)) query = "pulao";
+  else if (/rice/.test(lower)) query = "rice";
+  else if (/noodles?/.test(lower)) query = "noodle";
   else if (/dosa/.test(lower)) query = "dosa";
+  else if (/idli/.test(lower)) query = "idli";
+  else if (/vada/.test(lower)) query = "vada";
   else if (/paneer/.test(lower)) query = "paneer";
+  else if (/manchurian/.test(lower)) query = "manchurian";
+  else if (/paratha/.test(lower)) query = "paratha";
+  else if (/dal/.test(lower)) query = "dal";
   else if (/prawn/.test(lower)) query = "prawn";
   else if (/egg fried rice/.test(lower)) query = "egg fried rice";
   else if (/dessert|sweet|meetha|mithai/.test(lower)) query = undefined;

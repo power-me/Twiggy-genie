@@ -102,6 +102,30 @@ interface ChatMessage {
   preview?: OrderPreview | null;
 }
 
+function renderMessageText(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={idx} className="font-semibold text-stone-900">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code
+          key={idx}
+          className="rounded bg-stone-200/80 px-1 py-0.5 font-mono text-[11px] text-stone-800"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export default function GenieChatPage() {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -417,7 +441,13 @@ export default function GenieChatPage() {
                       : "bg-stone-100 text-stone-800"
                   }`}
                 >
-                  {m.content || (streaming ? "Thinking..." : "")}
+                  {m.content
+                    ? m.role === "assistant"
+                      ? renderMessageText(m.content)
+                      : m.content
+                    : streaming
+                      ? "Thinking..."
+                      : ""}
                 </div>
 
                 {m.toolCalls && m.toolCalls.length > 0 && (
