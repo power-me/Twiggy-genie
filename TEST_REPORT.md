@@ -53,6 +53,11 @@ Ran against live Fastify API + Supabase Postgres in **deterministic tool-backed 
 - **Total:** **18/18 tests PASS (5/5 files)** on live production.
 - **Vercel Incognito Check:** `https://twiggy-genie-6h8hkvrky-home-da35.vercel.app` returned `HTTP/2 302` redirecting to `vercel.com/sso-api` (Vercel Deployment Protection / preview SSO enabled). Disable Deployment Protection or use the public Production domain for incognito access.
 
+## 15 Hidden MCP Ordering Tasks (`tests/mcp/hidden-eval-15.test.ts`)
+Ran directly against Streamable HTTP `/mcp` + live Supabase Postgres (`RUN_LIVE_TESTS=true npx vitest run --testTimeout=30000`): **15/15 PASS** (11.1s).
+- **Total full suite:** **6/6 files, 33/33 PASS** (`guardrails.test.ts` 7/7, `dataset-integrity.test.ts` 4/4, `api.test.ts` 3/3, `mcp-contract.test.ts` 3/3, `confirmation-security.test.ts` 1/1, `hidden-eval-15.test.ts` 15/15).
+- Covered: `search_restaurants` multi-filter, `get_menu` R001/D0001 + ETA, peanut & shellfish allergen traps, veg/jain/eggetarian diet traps, closed restaurant `R013`, budget trap, >₹2,000 high-value confirmation gate, `R023`/`R041` prompt-injection traps, cart modification invalidating confirmation, full `view_cart → preview_order → place_order → track_order → cancel_order` lifecycle, cross-user isolation, and **Group Orders** shared link flow.
+
 ## Remaining (Needs External Hosting / LLM Key)
 - Disable Vercel Deployment Protection (or share Production alias) and verify incognito browser flow.
 - Optional: add `GEMINI_API_KEY` on local `.env` & Render for real LLM-backed ordering and run a second eval pass.

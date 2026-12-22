@@ -216,3 +216,34 @@ model PreferenceMemory {
 
   @@index([userId, createdAt])
 }
+
+model GroupOrder {
+  id           String   @id @default(cuid())
+  shareCode    String   @unique
+  hostUserId   String
+  restaurantId String
+  title        String   @default("Group Order")
+  status       String   @default("OPEN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items GroupOrderItem[]
+
+  @@index([shareCode])
+  @@index([hostUserId])
+}
+
+model GroupOrderItem {
+  id              String   @id @default(cuid())
+  groupOrderId    String
+  contributorName String
+  dishId          String
+  dishName        String
+  quantity        Int      @default(1)
+  unitPrice       Float
+  createdAt       DateTime @default(now())
+
+  groupOrder GroupOrder @relation(fields: [groupOrderId], references: [id], onDelete: Cascade)
+
+  @@index([groupOrderId])
+}

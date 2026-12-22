@@ -3,11 +3,14 @@ import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { ZodError } from "zod";
 import {
+  addGroupOrderItem,
   addToCart,
   authenticateBearerToken,
   cancelOrder,
   clearCart,
   createEvalUserAndToken,
+  createGroupOrder,
+  getGroupOrderByCode,
   getMenu,
   getRestaurantById,
   getUserPreferences,
@@ -20,6 +23,7 @@ import {
   previewOrder,
   registerUser,
   removeCartItem,
+  removeGroupOrderItem,
   searchRestaurants,
   trackOrder,
   updateCartItemQuantity,
@@ -319,6 +323,47 @@ export async function buildApiServer(options?: { enableSimulator?: boolean }) {
     const parsed = cancelOrderInputSchema.parse({ orderId, reason: body.reason });
     return cancelOrder(request.authUser!.id, parsed);
   });
+
+  // ---------------------------------------------------------------------------
+  // Group Orders (Shared link where friends add items)
+  // ---------------------------------------------------------------------------
+  app.post("/api/group-orders", { preHandler: [requireAuth] }, async (request, reply) => {
+    const body = (request.body ?? {}) as { restaurantId: string; title?: string };
+    const group = await createGroupOrder(request.authUser!, {
+      restaurantId: String(body.restaurantId ?? ""),
+      title: body.title,
+    });
+    return reply.status(201).send(group);
+  });
+
+  app.get("/api/group-orders/:shareCode", async (request) => {
+    const { shareCode } = request.params as { shareCode: string };
+    return getGroupOrderByCode(shareCode);
+  });
+
+  app.post("/api/group-orders/:shareCode/items", async (request, reply) => {
+    const { shareCode } = request.params as { shareCode: string };
+    const body = (request.body ?? {}) as {
+      contributorName: string;
+      dishId: string;
+      quantity?: number;
+    };
+    const updated = await addGroupOrderItem(shareCode, {
+      contributorName: String(body.contributorName ?? ""),
+      dishId: String(body.dishId ?? ""),
+      quantity: body.quantity,
+    });
+    return reply.status(201).send(updated);
+  });
+
+  app.delete(
+    "/api/group-orders/:shareCode/items/:itemId",
+    { preHandler: [requireAuth] },
+    async (request) => {
+      const { shareCode, itemId } = request.params as { shareCode: string; itemId: string };
+      return removeGroupOrderItem(request.authUser!, shareCode, itemId);
+    }
+  );
 
   // ---------------------------------------------------------------------------
   // Genie AI Agent (SSE Streaming + Tool-Call Traces)
