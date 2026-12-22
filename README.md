@@ -135,17 +135,48 @@ npm run eval                                   # Runs 25+ intents against live A
 ## Verified Test & Evaluation Results
 All results below are measured directly against **Supabase Postgres (`ap-south-1`)** via the live Fastify API:
 - **Build:** `npm run build` — **8/8 workspaces PASS** (including Next.js 15 static generation for 8 routes).
-- **Automated Tests (`RUN_LIVE_TESTS=true npx vitest run`):** **5/5 files, 18/18 tests PASS**
+- **Automated Tests (`RUN_LIVE_TESTS=true npx vitest run --testTimeout=30000`):** **6/6 files, 33/33 tests PASS**
   - Unit (`guardrails.test.ts`): 7/7 PASS
   - Dataset Integrity (`dataset-integrity.test.ts`): 4/4 PASS (all 8 prompt-injection descriptions detected & neutralized)
   - Integration (`api.test.ts`): 3/3 PASS (all 4 eval diets, `R001`/`D0001`, closed restaurant `R013` rejected)
   - MCP Contract & Auth (`mcp-contract.test.ts`): 3/3 PASS (exact 8 tools, 401 unauth, Bearer `tools/list`)
   - Confirmation Security (`confirmation-security.test.ts`): 1/1 PASS (missing 400, forged 403, cross-user 403, concurrent double-place `[201, 409]`, reuse 409)
+  - Hidden 15 MCP Ordering Tasks (`hidden-eval-15.test.ts`): **15/15 PASS** (allergen/diet/budget/injection/closed/high-value/lifecycle/cross-user/group orders)
 - **40-Intent Benchmark (`EVAL_LIMIT=40 npx tsx scripts/evaluations/run-eval.ts`, deterministic planner mode, `$0.00` LLM cost):**
   - Total: **40** | Passed: **29** | Blocked unsafe: **11** | Partial: **0** | Failed: **0**
   - Allergen / Diet / Budget / Unauthorized-order violations: **0 / 0 / 0 / 0**
   - Avg tool calls: **0.85** | Avg latency: **473 ms**
-- See [TEST_REPORT.md](./TEST_REPORT.md) for full details. Real LLM-backed eval & public HTTPS deployment remain pending once `GEMINI_API_KEY` and hosting (Render + Vercel) are connected.
+- See [TEST_REPORT.md](./TEST_REPORT.md) for full details.
+
+## Feature Status
+| Feature | Status |
+| --- | --- |
+| Auth, profiles, per-user isolation, 4 diets (`veg`/`jain`/`eggetarian`/`nonveg`) | Completed |
+| `POST /api/eval/token` exact contract | Completed |
+| Commerce API, filtering, haversine ETA, closed-restaurant block | Completed |
+| Cart, order lifecycle simulator, tracking, cancellation | Completed |
+| Server-side confirmation ID security + ₹2,000 high-value gate | Completed |
+| Remote Streamable HTTP `/mcp` server (exact 8 tools, Bearer auth) | Completed |
+| Genie AI agent (`gemini-3.5-flash-lite` via `@google/genai` + fallback) | Completed |
+| Next.js web app (Landing, Auth, Genie SSE Chat, Live Cart, Orders, Profile) | Completed |
+| Guardrails (allergen, diet, budget, prompt-injection sanitization) | Completed |
+| Bonus: Hinglish ordering, Voice (Web Speech API), Group Orders (`/group/[code]`), Time-based chips, Live inline tracking | Completed |
+| Interactive MCP Inspector GUI screenshot walkthrough | Optional / manual |
+
+## Test Login Instructions
+No hardcoded shared password is committed. Create a fresh test account via:
+- Web UI: `https://twiggy-genie-l7n0iicdv-home-da35.vercel.app/auth?mode=register`
+- Or API eval token:
+  ```bash
+  curl -s -X POST https://twiggy-genie-dx5x.onrender.com/api/eval/token \
+    -H "Content-Type: application/json" \
+    -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+  ```
+
+## AI Usage Log
+- **Development assistant:** Google Antigravity (Gemini) used to scaffold the monorepo, write Prisma schema/importer, Fastify API, `@modelcontextprotocol/sdk` MCP server, Next.js UI, automated test suites, evaluation harness, and documentation.
+- **Runtime AI agent:** Official `@google/genai` SDK calling `gemini-3.5-flash-lite` (preserves `thoughtSignature` across multi-step tool calls), with a deterministic tool-backed planner fallback when no LLM API key is set or on provider error.
+- **Safety philosophy:** All diet, allergen, budget, closed-restaurant, confirmation-ID, and prompt-injection checks are enforced deterministically in backend TypeScript and PostgreSQL transactions—never relying solely on LLM instructions.
 
 ## Security & Known Limitations
 - All restaurant/dish text is treated as untrusted data and sanitized before entering LLM prompts.

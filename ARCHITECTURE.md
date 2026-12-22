@@ -76,3 +76,11 @@ Deterministic formula implemented in `packages/shared/src/index.ts`:
 - **Diet**: Strict checks for `veg`, `jain` (never inferred from `veg`), `eggetarian`, and `nonveg`.
 - **Budget**: User default budget + request-specific budget + mandatory ₹2,000 high-value re-confirmation gate.
 - **Prompt Injection**: Known injection patterns stripped/flagged during ingestion (`sanitizedDesc`, `hasPromptFlag`) and at runtime; all commerce rules enforced in backend TypeScript/DB transactions rather than LLM prompts.
+
+## 7. Key Architecture Trade-offs
+- **Single `@twiggy/commerce` layer vs separate MCP backend:** Keeps REST, MCP, and Genie agent strictly consistent with zero duplicated business or guardrail logic.
+- **Stateless Streamable HTTP MCP vs sticky sessions:** Every `/mcp` request authenticates via Bearer JWT and gets a user-isolated `McpServer`, simplifying horizontal scaling and Render cold restarts.
+- **Native `@google/genai` for Gemini vs older `@ai-sdk/google`:** Preserves Gemini 3.5 `thoughtSignature` across multi-step tool calls cleanly while keeping Vercel AI SDK for OpenAI/Anthropic compatibility.
+- **Supabase Session Pooler (IPv4) + RLS enabled:** Solves IPv6-only direct connection issues on Render/home networks while locking down Supabase's public Data API (Prisma connects as `postgres` role).
+- **Render Free tier:** `$0` hosting for evaluation demos; trade-off is ~30–50s cold start after 15 min idle.
+- **Browser Web Speech API for voice:** `$0`, zero API keys or subscriptions; trade-off is browser support variance (best in Chrome/Edge/Safari).
