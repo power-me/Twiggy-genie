@@ -85,16 +85,22 @@ export async function buildApiServer(options?: { enableSimulator?: boolean }) {
 
   const allowedOrigins = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
     .split(",")
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ""))
     .filter(Boolean);
+
+  const isAllowedOrigin = (origin?: string): boolean => {
+    if (!origin) return true;
+    const normalized = origin.replace(/\/+$/, "");
+    if (allowedOrigins.includes("*") || allowedOrigins.includes(normalized)) return true;
+    // Allow this project's own Vercel preview & production deployments
+    if (/^https:\/\/twiggy-genie(-[a-z0-9-]+)?\.vercel\.app$/i.test(normalized)) return true;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) return true;
+    return false;
+  };
 
   await app.register(cors, {
     origin: (origin, cb) => {
-      if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
-        cb(null, true);
-        return;
-      }
-      cb(null, false);
+      cb(null, isAllowedOrigin(origin));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
