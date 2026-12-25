@@ -205,12 +205,62 @@ export default function GenieChatPage() {
     rec.start();
   };
 
+  const pickDesiHindiVoice = (): SpeechSynthesisVoice | null => {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    // 1. Prefer native Hindi (hi-IN) voices for authentic desi accent
+    const preferredNames = [
+      "google हिन्दी",
+      "google hindi",
+      "swara",
+      "madhur",
+      "lekha",
+      "heera",
+      "neerja",
+      "prabhat",
+      "rishi",
+      "veena",
+      "google english (india)",
+    ];
+    for (const name of preferredNames) {
+      const match = voices.find((v) => v.name.toLowerCase().includes(name));
+      if (match) return match;
+    }
+    return (
+      voices.find((v) => v.lang.toLowerCase() === "hi-in") ??
+      voices.find((v) => v.lang.toLowerCase().startsWith("hi")) ??
+      voices.find((v) => v.lang.toLowerCase() === "en-in") ??
+      null
+    );
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    // Trigger async voice list loading in Chrome/Safari
+    window.speechSynthesis.getVoices();
+    const onVoicesChanged = () => {
+      window.speechSynthesis.getVoices();
+    };
+    window.speechSynthesis.addEventListener?.("voiceschanged", onVoicesChanged);
+    return () => {
+      window.speechSynthesis.removeEventListener?.("voiceschanged", onVoicesChanged);
+    };
+  }, []);
+
   const speakText = (text: string) => {
     if (!speakReplies || typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const clean = text.replace(/[*`#]/g, "").slice(0, 300);
+    const clean = text.replace(/[*`#]/g, "").slice(0, 350);
     const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = "en-IN";
+    const desiVoice = pickDesiHindiVoice();
+    if (desiVoice) {
+      utter.voice = desiVoice;
+      utter.lang = desiVoice.lang;
+    } else {
+      utter.lang = "hi-IN";
+    }
+    utter.rate = 0.95;
+    utter.pitch = 1.0;
     window.speechSynthesis.speak(utter);
   };
 
