@@ -314,10 +314,15 @@ export async function runWithNativeGemini(params: {
     contents.push({ role: "user", parts: responseParts });
   }
 
-  const reply =
+  const rawReply =
     sanitizeUntrustedText(finalText).sanitized ||
     finalText ||
     "I've checked your request—let me know how you'd like to proceed.";
+  // Strip raw Markdown formatting symbols so clients rendering plain text stay clean
+  const reply = rawReply
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "");
 
   onEvent?.({ type: "text", data: reply });
   const done: AgentRunResult = {

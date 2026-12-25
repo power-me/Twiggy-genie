@@ -74,6 +74,7 @@ function buildSystemPrompt(user: User, preferencesText: string): string {
     `6. If an order total exceeds ${formatRupees(HIGH_VALUE_CONFIRMATION_THRESHOLD)}, explicitly state the amount and ask again for confirmation before placing the order.`,
     "7. Ask one clear clarifying question when the user request is ambiguous (e.g. 'something nice', 'make it two' with empty cart).",
     "8. Understand both English and Hinglish (e.g. '₹300 ke andar kuch spicy veg order karo', 'peanuts mat daalna', 'mera cart dikhao', 'haan confirm karo'). Reply in the user's language style.",
+    "9. Format replies in clean plain text WITHOUT Markdown asterisks (**bold**), backticks, or heading hashes (#). Use simple line breaks and hyphens (-) for lists.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -649,10 +650,13 @@ async function runDeterministicFallback(
   });
 
   const reply = [
-    `Here are safe, open options in ${user.city} respecting your **${user.diet}** diet${user.allergens.length ? ` and excluding **${user.allergens.join(", ")}**` : ""}:`,
+    `Here are safe, open options in ${user.city} respecting your ${user.diet} diet${user.allergens.length ? ` and excluding ${user.allergens.join(", ")}` : ""}:`,
     ...lines,
-    "Note: Configure `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` for full LLM-driven natural-language ordering.",
-  ].join("\n");
+    "Note: Configure GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY for full LLM-driven natural-language ordering.",
+  ]
+    .join("\n")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1");
 
   onEvent?.({ type: "text", data: reply });
   return {
